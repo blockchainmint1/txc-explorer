@@ -161,6 +161,113 @@ function AddressPage() {
   );
 }
 
+type TokensQ = UseQueryResult<AddressTokensResponse>;
+type TokenTxsQ = UseQueryResult<AddressTokenTxsResponse>;
+
+function SyncNote({ synced, omniHeight }: { synced: boolean; omniHeight: number }) {
+  if (synced) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      Token scanner is still catching up (at block #{omniHeight.toLocaleString()}) —
+      balances may be incomplete.
+    </p>
+  );
+}
+
+function TokenBalancesSection({ tokensQ }: { tokensQ: TokensQ }) {
+  const data = tokensQ.data;
+  if (tokensQ.error) return null;
+  if (!data) {
+    return (
+      <section className="space-y-3">
+        <h2 className="label-eyebrow">Token balances</h2>
+        <div className="border border-border bg-card px-4 py-6 text-sm text-muted-foreground">
+          Loading…
+        </div>
+      </section>
+    );
+  }
+  if (data.tokens.length === 0) {
+    return (
+      <section className="space-y-3">
+        <h2 className="label-eyebrow">Token balances</h2>
+        <div className="border border-border bg-card px-4 py-6 text-sm text-muted-foreground">
+          No Omni-Layer tokens held by this address.
+        </div>
+        <SyncNote synced={data.synced} omniHeight={data.omni_height} />
+      </section>
+    );
+  }
+  return (
+    <section className="space-y-3">
+      <h2 className="label-eyebrow">Token balances</h2>
+      <div className="border border-border bg-card divide-y divide-border">
+        {data.tokens.map((t) => (
+          <div
+            key={t.property_id}
+            className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm"
+          >
+            <div className="flex items-center gap-3">
+              <Link
+                to="/token/$id"
+                params={{ id: String(t.property_id) }}
+                className="font-medium text-primary hover:underline"
+              >
+                {t.name || `Token #${t.property_id}`}
+              </Link>
+              <span className="text-xs text-muted-foreground font-mono">
+                #{t.property_id}
+              </span>
+            </div>
+            <span className="font-mono">{t.balance}</span>
+          </div>
+        ))}
+      </div>
+      <SyncNote synced={data.synced} omniHeight={data.omni_height} />
+    </section>
+  );
+}
+
+function TokenTxsSection({ tokenTxsQ }: { tokenTxsQ: TokenTxsQ }) {
+  const data = tokenTxsQ.data;
+  if (tokenTxsQ.error || !data || data.txs.length === 0) return null;
+  return (
+    <section className="space-y-3">
+      <h2 className="label-eyebrow">Token transactions</h2>
+      <div className="border border-border bg-card divide-y divide-border">
+        {data.txs.map((tx) => (
+          <div
+            key={tx.txid}
+            className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm"
+          >
+            <div className="flex items-center gap-3">
+              <HashLink hash={tx.txid} kind="tx" head={14} tail={10} />
+              {tx.valid ? (
+                <span className="text-[10px] tracking-wider uppercase font-mono px-1.5 py-0.5 bg-primary/15 text-primary rounded">
+                  valid
+                </span>
+              ) : (
+                <span
+                  className="text-[10px] tracking-wider uppercase font-mono px-1.5 py-0.5 bg-destructive/15 text-destructive rounded"
+                  title={tx.reason ?? undefined}
+                >
+                  invalid
+                </span>
+              )}
+            </div>
+            <div className="flex gap-4 text-xs text-muted-foreground font-mono">
+              {tx.detail?.property_id != null && (
+                <span>token #{tx.detail.property_id}</span>
+              )}
+              <span>#{tx.height.toLocaleString()}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="border border-border bg-card p-4 flex flex-col gap-1">
