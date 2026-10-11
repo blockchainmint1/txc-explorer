@@ -1,7 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
-import { api, formatSats, shortHash, timeAgo } from "@/lib/txc-api";
+import {
+  api,
+  formatSats,
+  shortHash,
+  timeAgo,
+  type AddressTokensResponse,
+  type AddressTokenTxsResponse,
+} from "@/lib/txc-api";
 import { HashLink } from "@/components/HashLink";
 import { Copy, Check } from "lucide-react";
 import { useState } from "react";
