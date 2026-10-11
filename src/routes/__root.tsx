@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
@@ -37,7 +38,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
 
@@ -171,6 +172,7 @@ function SiteHeader() {
             { to: "/movement" as const, label: "Movement" },
             { to: "/network" as const, label: "Network" },
             { to: "/richlist" as const, label: "Richlist" },
+            { to: "/tokens" as const, label: "Tokens" },
             { to: "/markets" as const, label: "Markets" },
             { to: "/api" as const, label: "API" },
           ].map((l) => (
@@ -229,6 +231,7 @@ function SiteFooter() {
             <li><Link to="/movement" className="hover:text-foreground">Movement</Link></li>
             <li><Link to="/network" className="hover:text-foreground">Network peers</Link></li>
             <li><Link to="/richlist" className="hover:text-foreground">Richlist</Link></li>
+            <li><Link to="/tokens" className="hover:text-foreground">Tokens</Link></li>
             <li><Link to="/markets" className="hover:text-foreground">Markets</Link></li>
             <li><Link to="/api" className="hover:text-foreground">API</Link></li>
           </ul>

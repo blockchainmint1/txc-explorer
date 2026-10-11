@@ -1,7 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
-import { api, formatSats, shortHash, timeAgo } from "@/lib/txc-api";
+import {
+  api,
+  formatSats,
+  shortHash,
+  timeAgo,
+  type AddressTokensResponse,
+  type AddressTokenTxsResponse,
+} from "@/lib/txc-api";
 import { HashLink } from "@/components/HashLink";
 import { Copy, Check } from "lucide-react";
 import { useState } from "react";
@@ -17,6 +25,18 @@ const addrTxsQO = (address: string) =>
   queryOptions({
     queryKey: ["address-txs", address],
     queryFn: () => api.addressTxs(address),
+    retry: false,
+  });
+const addrTokensQO = (address: string) =>
+  queryOptions({
+    queryKey: ["address-tokens", address],
+    queryFn: () => api.addressTokens(address),
+    retry: false,
+  });
+const addrTokenTxsQO = (address: string) =>
+  queryOptions({
+    queryKey: ["address-token-txs", address],
+    queryFn: () => api.addressTokenTxs(address),
     retry: false,
   });
 
@@ -37,6 +57,8 @@ function AddressPage() {
   const { address } = Route.useParams();
   const infoQ = useQuery(addrQO(address));
   const txsQ = useQuery(addrTxsQO(address));
+  const tokensQ = useQuery(addrTokensQO(address));
+  const tokenTxsQ = useQuery(addrTokenTxsQO(address));
   const info = infoQ.data;
   const txs = txsQ.data;
 
@@ -106,6 +128,9 @@ function AddressPage() {
         <Field label="Mempool txs">{info.mempool_stats.tx_count}</Field>
       </div>
 
+      <TokenBalancesSection tokensQ={tokensQ} />
+      <TokenTxsSection tokenTxsQ={tokenTxsQ} />
+
       <section className="space-y-3">
         <h2 className="label-eyebrow">Recent transactions</h2>
         <div className="border border-border bg-card divide-y divide-border">
@@ -141,6 +166,113 @@ function AddressPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+type TokensQ = UseQueryResult<AddressTokensResponse>;
+type TokenTxsQ = UseQueryResult<AddressTokenTxsResponse>;
+
+function SyncNote({ synced, omniHeight }: { synced: boolean; omniHeight: number }) {
+  if (synced) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      Token scanner is still catching up (at block #{omniHeight.toLocaleString()}) —
+      balances may be incomplete.
+    </p>
+  );
+}
+
+function TokenBalancesSection({ tokensQ }: { tokensQ: TokensQ }) {
+  const data = tokensQ.data;
+  if (tokensQ.error) return null;
+  if (!data) {
+    return (
+      <section className="space-y-3">
+        <h2 className="label-eyebrow">Token balances</h2>
+        <div className="border border-border bg-card px-4 py-6 text-sm text-muted-foreground">
+          Loading…
+        </div>
+      </section>
+    );
+  }
+  if (data.tokens.length === 0) {
+    return (
+      <section className="space-y-3">
+        <h2 className="label-eyebrow">Token balances</h2>
+        <div className="border border-border bg-card px-4 py-6 text-sm text-muted-foreground">
+          No Omni-Layer tokens held by this address.
+        </div>
+        <SyncNote synced={data.synced} omniHeight={data.omni_height} />
+      </section>
+    );
+  }
+  return (
+    <section className="space-y-3">
+      <h2 className="label-eyebrow">Token balances</h2>
+      <div className="border border-border bg-card divide-y divide-border">
+        {data.tokens.map((t) => (
+          <div
+            key={t.property_id}
+            className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm"
+          >
+            <div className="flex items-center gap-3">
+              <Link
+                to="/token/$id"
+                params={{ id: String(t.property_id) }}
+                className="font-medium text-primary hover:underline"
+              >
+                {t.name || `Token #${t.property_id}`}
+              </Link>
+              <span className="text-xs text-muted-foreground font-mono">
+                #{t.property_id}
+              </span>
+            </div>
+            <span className="font-mono">{t.balance}</span>
+          </div>
+        ))}
+      </div>
+      <SyncNote synced={data.synced} omniHeight={data.omni_height} />
+    </section>
+  );
+}
+
+function TokenTxsSection({ tokenTxsQ }: { tokenTxsQ: TokenTxsQ }) {
+  const data = tokenTxsQ.data;
+  if (tokenTxsQ.error || !data || data.txs.length === 0) return null;
+  return (
+    <section className="space-y-3">
+      <h2 className="label-eyebrow">Token transactions</h2>
+      <div className="border border-border bg-card divide-y divide-border">
+        {data.txs.map((tx) => (
+          <div
+            key={tx.txid}
+            className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm"
+          >
+            <div className="flex items-center gap-3">
+              <HashLink hash={tx.txid} kind="tx" head={14} tail={10} />
+              {tx.valid ? (
+                <span className="text-[10px] tracking-wider uppercase font-mono px-1.5 py-0.5 bg-primary/15 text-primary rounded">
+                  valid
+                </span>
+              ) : (
+                <span
+                  className="text-[10px] tracking-wider uppercase font-mono px-1.5 py-0.5 bg-destructive/15 text-destructive rounded"
+                  title={tx.reason ?? undefined}
+                >
+                  invalid
+                </span>
+              )}
+            </div>
+            <div className="flex gap-4 text-xs text-muted-foreground font-mono">
+              {tx.detail?.property_id != null && (
+                <span>token #{tx.detail.property_id}</span>
+              )}
+              <span>#{tx.height.toLocaleString()}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

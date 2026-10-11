@@ -134,7 +134,78 @@ export const api = {
   mempoolStats2h: () => get<MempoolStatPoint[]>(`/api/v1/statistics/2h`),
   rewardStats: (n = 100) =>
     get<RewardStats>(`/api/v1/mining/reward-stats/${n}`),
+  // Omni-Layer token endpoints (indexed by the mempool backend's token scanner)
+  tokens: () => get<TokenListResponse>(`/api/v1/address/_tokens`),
+  token: (id: number, limit = 100) =>
+    get<TokenDetailResponse>(`/api/v1/address/_token/${id}?limit=${limit}`),
+  addressTokens: (address: string) =>
+    get<AddressTokensResponse>(`/api/v1/address/${address}/tokens`),
+  addressTokenTxs: (address: string) =>
+    get<AddressTokenTxsResponse>(`/api/v1/address/${address}/token-txs`),
+  omniStatus: () => get<OmniStatus>(`/api/v1/address/_omni/status`),
 };
+
+export interface OmniStatus {
+  omni_height: number;
+  indexed_tip: number;
+  synced: boolean;
+}
+
+export interface TokenProperty {
+  id: number;
+  ecosystem: number;
+  divisible: boolean;
+  managed: boolean;
+  name: string;
+  category: string;
+  subcategory: string;
+  url: string;
+  data: string;
+  issuer: string;
+  create_txid: string;
+  height: number;
+  holders: number;
+}
+
+export interface TokenListResponse extends OmniStatus {
+  properties: TokenProperty[];
+}
+
+export interface TokenDetailResponse extends OmniStatus {
+  property: TokenProperty;
+  holders: number;
+  top: { address: string; balance_raw: string; balance: string }[];
+}
+
+export interface AddressTokenBalance {
+  property_id: number;
+  name: string;
+  divisible: boolean;
+  ecosystem: number;
+  balance_raw: string;
+  balance: string;
+}
+
+export interface AddressTokensResponse extends OmniStatus {
+  address: string;
+  tokens: AddressTokenBalance[];
+}
+
+export interface AddressTokenTx {
+  txid: string;
+  height: number;
+  type: number;
+  sender: string;
+  reference: string | null;
+  valid: number;
+  reason: string | null;
+  detail: { property_id?: number; amount?: string; to?: string } | null;
+}
+
+export interface AddressTokenTxsResponse extends OmniStatus {
+  address: string;
+  txs: AddressTokenTx[];
+}
 
 export interface MempoolInfo {
   count: number;
