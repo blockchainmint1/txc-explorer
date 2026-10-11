@@ -19,6 +19,18 @@ const addrTxsQO = (address: string) =>
     queryFn: () => api.addressTxs(address),
     retry: false,
   });
+const addrTokensQO = (address: string) =>
+  queryOptions({
+    queryKey: ["address-tokens", address],
+    queryFn: () => api.addressTokens(address),
+    retry: false,
+  });
+const addrTokenTxsQO = (address: string) =>
+  queryOptions({
+    queryKey: ["address-token-txs", address],
+    queryFn: () => api.addressTokenTxs(address),
+    retry: false,
+  });
 
 export const Route = createFileRoute("/address/$address")({
   head: ({ params }) => ({
