@@ -9,68 +9,28 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as RichlistRouteImport } from './routes/richlist'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as NetworkRouteImport } from './routes/network'
-import { Route as MovementRouteImport } from './routes/movement'
-import { Route as MempoolRouteImport } from './routes/mempool'
-import { Route as MarketsRouteImport } from './routes/markets'
-import { Route as InfoRouteImport } from './routes/info'
-import { Route as ClaimRouteImport } from './routes/claim'
-import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as TxTxidRouteImport } from './routes/tx.$txid'
-import { Route as QrHashRouteImport } from './routes/qr.$hash'
-import { Route as ExtSplatRouteImport } from './routes/ext.$'
-import { Route as BlockHashRouteImport } from './routes/block.$hash'
-import { Route as ApiFnRouteImport } from './routes/api.$fn'
+import { Route as ApiRouteImport } from './routes/api'
+import { Route as ClaimRouteImport } from './routes/claim'
+import { Route as InfoRouteImport } from './routes/info'
+import { Route as MarketsRouteImport } from './routes/markets'
+import { Route as MempoolRouteImport } from './routes/mempool'
+import { Route as MovementRouteImport } from './routes/movement'
+import { Route as NetworkRouteImport } from './routes/network'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RichlistRouteImport } from './routes/richlist'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AddressAddressRouteImport } from './routes/address.$address'
+import { Route as ApiFnRouteImport } from './routes/api.$fn'
+import { Route as BlockHashRouteImport } from './routes/block.$hash'
+import { Route as ExtSplatRouteImport } from './routes/ext.$'
+import { Route as QrHashRouteImport } from './routes/qr.$hash'
+import { Route as TxTxidRouteImport } from './routes/tx.$txid'
 import { Route as ApiV1SplatRouteImport } from './routes/api.v1.$'
 
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RichlistRoute = RichlistRouteImport.update({
-  id: '/richlist',
-  path: '/richlist',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NetworkRoute = NetworkRouteImport.update({
-  id: '/network',
-  path: '/network',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MovementRoute = MovementRouteImport.update({
-  id: '/movement',
-  path: '/movement',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MempoolRoute = MempoolRouteImport.update({
-  id: '/mempool',
-  path: '/mempool',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MarketsRoute = MarketsRouteImport.update({
-  id: '/markets',
-  path: '/markets',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InfoRoute = InfoRouteImport.update({
-  id: '/info',
-  path: '/info',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ClaimRoute = ClaimRouteImport.update({
-  id: '/claim',
-  path: '/claim',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRoute = ApiRouteImport.update({
@@ -78,29 +38,54 @@ const ApiRoute = ApiRouteImport.update({
   path: '/api',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const ClaimRoute = ClaimRouteImport.update({
+  id: '/claim',
+  path: '/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TxTxidRoute = TxTxidRouteImport.update({
-  id: '/tx/$txid',
-  path: '/tx/$txid',
+const InfoRoute = InfoRouteImport.update({
+  id: '/info',
+  path: '/info',
   getParentRoute: () => rootRouteImport,
 } as any)
-const QrHashRoute = QrHashRouteImport.update({
-  id: '/qr/$hash',
-  path: '/qr/$hash',
+const MarketsRoute = MarketsRouteImport.update({
+  id: '/markets',
+  path: '/markets',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ExtSplatRoute = ExtSplatRouteImport.update({
-  id: '/ext/$',
-  path: '/ext/$',
+const MempoolRoute = MempoolRouteImport.update({
+  id: '/mempool',
+  path: '/mempool',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BlockHashRoute = BlockHashRouteImport.update({
-  id: '/block/$hash',
-  path: '/block/$hash',
+const MovementRoute = MovementRouteImport.update({
+  id: '/movement',
+  path: '/movement',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NetworkRoute = NetworkRouteImport.update({
+  id: '/network',
+  path: '/network',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RichlistRoute = RichlistRouteImport.update({
+  id: '/richlist',
+  path: '/richlist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AddressAddressRoute = AddressAddressRouteImport.update({
+  id: '/address/$address',
+  path: '/address/$address',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiFnRoute = ApiFnRouteImport.update({
@@ -108,9 +93,24 @@ const ApiFnRoute = ApiFnRouteImport.update({
   path: '/$fn',
   getParentRoute: () => ApiRoute,
 } as any)
-const AddressAddressRoute = AddressAddressRouteImport.update({
-  id: '/address/$address',
-  path: '/address/$address',
+const BlockHashRoute = BlockHashRouteImport.update({
+  id: '/block/$hash',
+  path: '/block/$hash',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtSplatRoute = ExtSplatRouteImport.update({
+  id: '/ext/$',
+  path: '/ext/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QrHashRoute = QrHashRouteImport.update({
+  id: '/qr/$hash',
+  path: '/qr/$hash',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TxTxidRoute = TxTxidRouteImport.update({
+  id: '/tx/$txid',
+  path: '/tx/$txid',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
@@ -264,67 +264,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/richlist': {
-      id: '/richlist'
-      path: '/richlist'
-      fullPath: '/richlist'
-      preLoaderRoute: typeof RichlistRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/network': {
-      id: '/network'
-      path: '/network'
-      fullPath: '/network'
-      preLoaderRoute: typeof NetworkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/movement': {
-      id: '/movement'
-      path: '/movement'
-      fullPath: '/movement'
-      preLoaderRoute: typeof MovementRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mempool': {
-      id: '/mempool'
-      path: '/mempool'
-      fullPath: '/mempool'
-      preLoaderRoute: typeof MempoolRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/markets': {
-      id: '/markets'
-      path: '/markets'
-      fullPath: '/markets'
-      preLoaderRoute: typeof MarketsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/info': {
-      id: '/info'
-      path: '/info'
-      fullPath: '/info'
-      preLoaderRoute: typeof InfoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/claim': {
-      id: '/claim'
-      path: '/claim'
-      fullPath: '/claim'
-      preLoaderRoute: typeof ClaimRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api': {
@@ -334,39 +278,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/claim': {
+      id: '/claim'
+      path: '/claim'
+      fullPath: '/claim'
+      preLoaderRoute: typeof ClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tx/$txid': {
-      id: '/tx/$txid'
-      path: '/tx/$txid'
-      fullPath: '/tx/$txid'
-      preLoaderRoute: typeof TxTxidRouteImport
+    '/info': {
+      id: '/info'
+      path: '/info'
+      fullPath: '/info'
+      preLoaderRoute: typeof InfoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/qr/$hash': {
-      id: '/qr/$hash'
-      path: '/qr/$hash'
-      fullPath: '/qr/$hash'
-      preLoaderRoute: typeof QrHashRouteImport
+    '/markets': {
+      id: '/markets'
+      path: '/markets'
+      fullPath: '/markets'
+      preLoaderRoute: typeof MarketsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ext/$': {
-      id: '/ext/$'
-      path: '/ext/$'
-      fullPath: '/ext/$'
-      preLoaderRoute: typeof ExtSplatRouteImport
+    '/mempool': {
+      id: '/mempool'
+      path: '/mempool'
+      fullPath: '/mempool'
+      preLoaderRoute: typeof MempoolRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/block/$hash': {
-      id: '/block/$hash'
-      path: '/block/$hash'
-      fullPath: '/block/$hash'
-      preLoaderRoute: typeof BlockHashRouteImport
+    '/movement': {
+      id: '/movement'
+      path: '/movement'
+      fullPath: '/movement'
+      preLoaderRoute: typeof MovementRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/network': {
+      id: '/network'
+      path: '/network'
+      fullPath: '/network'
+      preLoaderRoute: typeof NetworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/richlist': {
+      id: '/richlist'
+      path: '/richlist'
+      fullPath: '/richlist'
+      preLoaderRoute: typeof RichlistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/address/$address': {
+      id: '/address/$address'
+      path: '/address/$address'
+      fullPath: '/address/$address'
+      preLoaderRoute: typeof AddressAddressRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/$fn': {
@@ -376,11 +355,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFnRouteImport
       parentRoute: typeof ApiRoute
     }
-    '/address/$address': {
-      id: '/address/$address'
-      path: '/address/$address'
-      fullPath: '/address/$address'
-      preLoaderRoute: typeof AddressAddressRouteImport
+    '/block/$hash': {
+      id: '/block/$hash'
+      path: '/block/$hash'
+      fullPath: '/block/$hash'
+      preLoaderRoute: typeof BlockHashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ext/$': {
+      id: '/ext/$'
+      path: '/ext/$'
+      fullPath: '/ext/$'
+      preLoaderRoute: typeof ExtSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qr/$hash': {
+      id: '/qr/$hash'
+      path: '/qr/$hash'
+      fullPath: '/qr/$hash'
+      preLoaderRoute: typeof QrHashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tx/$txid': {
+      id: '/tx/$txid'
+      path: '/tx/$txid'
+      fullPath: '/tx/$txid'
+      preLoaderRoute: typeof TxTxidRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/$': {
