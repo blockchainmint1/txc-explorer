@@ -49,6 +49,8 @@ function AddressPage() {
   const { address } = Route.useParams();
   const infoQ = useQuery(addrQO(address));
   const txsQ = useQuery(addrTxsQO(address));
+  const tokensQ = useQuery(addrTokensQO(address));
+  const tokenTxsQ = useQuery(addrTokenTxsQO(address));
   const info = infoQ.data;
   const txs = txsQ.data;
 
