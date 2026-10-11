@@ -120,6 +120,9 @@ function AddressPage() {
         <Field label="Mempool txs">{info.mempool_stats.tx_count}</Field>
       </div>
 
+      <TokenBalancesSection tokensQ={tokensQ} />
+      <TokenTxsSection tokenTxsQ={tokenTxsQ} />
+
       <section className="space-y-3">
         <h2 className="label-eyebrow">Recent transactions</h2>
         <div className="border border-border bg-card divide-y divide-border">
