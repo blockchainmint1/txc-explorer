@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TokensRouteImport } from './routes/tokens'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as RichlistRouteImport } from './routes/richlist'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -21,6 +22,7 @@ import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TxTxidRouteImport } from './routes/tx.$txid'
+import { Route as TokenIdRouteImport } from './routes/token.$id'
 import { Route as QrHashRouteImport } from './routes/qr.$hash'
 import { Route as ExtSplatRouteImport } from './routes/ext.$'
 import { Route as BlockHashRouteImport } from './routes/block.$hash'
@@ -28,6 +30,11 @@ import { Route as ApiFnRouteImport } from './routes/api.$fn'
 import { Route as AddressAddressRouteImport } from './routes/address.$address'
 import { Route as ApiV1SplatRouteImport } from './routes/api.v1.$'
 
+const TokensRoute = TokensRouteImport.update({
+  id: '/tokens',
+  path: '/tokens',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -88,6 +95,11 @@ const TxTxidRoute = TxTxidRouteImport.update({
   path: '/tx/$txid',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TokenIdRoute = TokenIdRouteImport.update({
+  id: '/token/$id',
+  path: '/token/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QrHashRoute = QrHashRouteImport.update({
   id: '/qr/$hash',
   path: '/qr/$hash',
@@ -131,11 +143,13 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
+  '/tokens': typeof TokensRoute
   '/address/$address': typeof AddressAddressRoute
   '/api/$fn': typeof ApiFnRoute
   '/block/$hash': typeof BlockHashRoute
   '/ext/$': typeof ExtSplatRoute
   '/qr/$hash': typeof QrHashRoute
+  '/token/$id': typeof TokenIdRoute
   '/tx/$txid': typeof TxTxidRoute
   '/api/v1/$': typeof ApiV1SplatRoute
 }
@@ -151,11 +165,13 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
+  '/tokens': typeof TokensRoute
   '/address/$address': typeof AddressAddressRoute
   '/api/$fn': typeof ApiFnRoute
   '/block/$hash': typeof BlockHashRoute
   '/ext/$': typeof ExtSplatRoute
   '/qr/$hash': typeof QrHashRoute
+  '/token/$id': typeof TokenIdRoute
   '/tx/$txid': typeof TxTxidRoute
   '/api/v1/$': typeof ApiV1SplatRoute
 }
@@ -172,11 +188,13 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
+  '/tokens': typeof TokensRoute
   '/address/$address': typeof AddressAddressRoute
   '/api/$fn': typeof ApiFnRoute
   '/block/$hash': typeof BlockHashRoute
   '/ext/$': typeof ExtSplatRoute
   '/qr/$hash': typeof QrHashRoute
+  '/token/$id': typeof TokenIdRoute
   '/tx/$txid': typeof TxTxidRoute
   '/api/v1/$': typeof ApiV1SplatRoute
 }
@@ -194,11 +212,13 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/richlist'
     | '/terms'
+    | '/tokens'
     | '/address/$address'
     | '/api/$fn'
     | '/block/$hash'
     | '/ext/$'
     | '/qr/$hash'
+    | '/token/$id'
     | '/tx/$txid'
     | '/api/v1/$'
   fileRoutesByTo: FileRoutesByTo
@@ -214,11 +234,13 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/richlist'
     | '/terms'
+    | '/tokens'
     | '/address/$address'
     | '/api/$fn'
     | '/block/$hash'
     | '/ext/$'
     | '/qr/$hash'
+    | '/token/$id'
     | '/tx/$txid'
     | '/api/v1/$'
   id:
@@ -234,11 +256,13 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/richlist'
     | '/terms'
+    | '/tokens'
     | '/address/$address'
     | '/api/$fn'
     | '/block/$hash'
     | '/ext/$'
     | '/qr/$hash'
+    | '/token/$id'
     | '/tx/$txid'
     | '/api/v1/$'
   fileRoutesById: FileRoutesById
@@ -255,15 +279,24 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RichlistRoute: typeof RichlistRoute
   TermsRoute: typeof TermsRoute
+  TokensRoute: typeof TokensRoute
   AddressAddressRoute: typeof AddressAddressRoute
   BlockHashRoute: typeof BlockHashRoute
   ExtSplatRoute: typeof ExtSplatRoute
   QrHashRoute: typeof QrHashRoute
+  TokenIdRoute: typeof TokenIdRoute
   TxTxidRoute: typeof TxTxidRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/tokens': {
+      id: '/tokens'
+      path: '/tokens'
+      fullPath: '/tokens'
+      preLoaderRoute: typeof TokensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -348,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TxTxidRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/token/$id': {
+      id: '/token/$id'
+      path: '/token/$id'
+      fullPath: '/token/$id'
+      preLoaderRoute: typeof TokenIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/qr/$hash': {
       id: '/qr/$hash'
       path: '/qr/$hash'
@@ -417,10 +457,12 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RichlistRoute: RichlistRoute,
   TermsRoute: TermsRoute,
+  TokensRoute: TokensRoute,
   AddressAddressRoute: AddressAddressRoute,
   BlockHashRoute: BlockHashRoute,
   ExtSplatRoute: ExtSplatRoute,
   QrHashRoute: QrHashRoute,
+  TokenIdRoute: TokenIdRoute,
   TxTxidRoute: TxTxidRoute,
 }
 export const routeTree = rootRouteImport
