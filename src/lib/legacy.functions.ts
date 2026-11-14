@@ -134,12 +134,57 @@ export const getLargeMovements = createServerFn({ method: "GET" })
     min: Math.max(1, input?.min ?? 5000),
     count: Math.min(200, Math.max(1, input?.count ?? 50)),
   }))
-  .handler(async (): Promise<LegacyMovement[]> => {
-    // The old Iquidus box maintained an off-chain index of "large txs"; the
-    // new node doesn't. Rather than scan every recent block on every load,
-    // we return an empty list until we build a dedicated indexer for this.
-    return [];
+  .handler(async ({ data }): Promise<LegacyMovement[]> => {
+    // Scan the most recent ~45 blocks for large transfers. Cached 2 minutes
+    // so visitor traffic never multiplies upstream calls.
+    const { cached } = await import("./cache.server");
+    const all = await cached("movement-scan", 120_000, scanRecentMovements).catch(() => []);
+    return all.filter((m) => m.amount >= data.min).slice(0, data.count);
   });
+
+const MEMPOOL_API = "https://api.mempool.texitcoin.org/api/v1";
+async function getJson<T>(path: string): Promise<T> {
+  const r = await fetch(`${MEMPOOL_API}${path}`, {
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`${r.status} ${path}`);
+  return r.json() as Promise<T>;
+}
+
+async function scanRecentMovements(): Promise<LegacyMovement[]> {
+  type B = { id: string; height: number; timestamp: number; tx_count: number };
+  type T = { txid: string; vin: { is_coinbase: boolean }[]; vout: { value: number }[] };
+  const first = await getJson<B[]>("/blocks");
+  const blocks = [...first];
+  for (let i = 0; i < 2 && blocks.length; i++) {
+    const next = blocks[blocks.length - 1].height - 1;
+    if (next < 0) break;
+    blocks.push(...(await getJson<B[]>(`/blocks/${next}`)));
+  }
+  const out: LegacyMovement[] = [];
+  await Promise.all(
+    blocks
+      .filter((b) => b.tx_count > 1)
+      .map(async (b) => {
+        const txs = await getJson<T[]>(`/block/${b.id}/txs`).catch(() => [] as T[]);
+        for (const t of txs) {
+          if (t.vin.some((v) => v.is_coinbase)) continue;
+          const amount = t.vout.reduce((s, v) => s + v.value, 0) / 1e8;
+          if (amount < 1000) continue;
+          out.push({
+            blockindex: b.height,
+            blockhash: b.id,
+            txid: t.txid,
+            recipients: t.vout.length,
+            amount,
+            timestamp: b.timestamp,
+          });
+        }
+      }),
+  );
+  return out.sort((x, y) => y.blockindex - x.blockindex);
+}
 
 interface UpstreamRichlist {
   computed_at: number;
