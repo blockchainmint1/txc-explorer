@@ -29,7 +29,7 @@ export const Route = createFileRoute("/richlist")({
     ],
   }),
   loader: ({ context: { queryClient } }) => {
-    queryClient.ensureQueryData(richlistQO);
+    void queryClient.ensureQueryData(richlistQO).catch(() => {});
   },
   component: RichlistPage,
 });

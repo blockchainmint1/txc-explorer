@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { notFound, createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { api, formatBytes, formatSats, shortHash, timeAgo } from "@/lib/txc-api";
+import { NotFoundError } from "@/lib/txc-api";
 import { HashLink } from "@/components/HashLink";
 
 const txQO = (txid: string) =>
@@ -16,8 +17,22 @@ export const Route = createFileRoute("/tx/$txid")({
       },
     ],
   }),
-  loader: ({ params, context: { queryClient } }) =>
-    queryClient.ensureQueryData(txQO(params.txid)),
+  loader: async ({ params, context: { queryClient } }) => {
+    try {
+      await queryClient.ensureQueryData(txQO(params.txid));
+    } catch (e) {
+      if (e instanceof NotFoundError) throw notFound();
+      throw e;
+    }
+  },
+  notFoundComponent: () => (
+    <div className="mx-auto max-w-3xl px-4 py-20 text-center space-y-3">
+      <h1 className="text-2xl font-semibold">Transaction not found</h1>
+      <p className="text-sm text-muted-foreground">
+        Nothing on the TEXITcoin chain matches that ID. Double-check it and try the search bar.
+      </p>
+    </div>
+  ),
   component: TxPage,
 });
 

@@ -96,9 +96,9 @@ export const Route = createFileRoute("/")({
     ],
   }),
   loader: ({ context: { queryClient } }) => {
-    queryClient.ensureQueryData(blocksQO);
-    queryClient.ensureQueryData(feesQO);
-    queryClient.ensureQueryData(diffQO);
+    void queryClient.ensureQueryData(blocksQO).catch(() => {});
+    void queryClient.ensureQueryData(feesQO).catch(() => {});
+    void queryClient.ensureQueryData(diffQO).catch(() => {});
   },
   component: Index,
 });

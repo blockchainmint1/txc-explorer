@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { notFound, createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import { api, formatBytes, formatSats, shortHash } from "@/lib/txc-api";
+import { NotFoundError } from "@/lib/txc-api";
 import { HashLink } from "@/components/HashLink";
 import { TimeAgo } from "@/components/TimeAgo";
 
@@ -27,10 +28,23 @@ export const Route = createFileRoute("/block/$hash")({
       },
     ],
   }),
-  loader: ({ params, context: { queryClient } }) => {
-    queryClient.ensureQueryData(blockQO(params.hash));
-    queryClient.prefetchQuery(txidsQO(params.hash));
+  loader: async ({ params, context: { queryClient } }) => {
+    void queryClient.prefetchQuery(txidsQO(params.hash));
+    try {
+      await queryClient.ensureQueryData(blockQO(params.hash));
+    } catch (e) {
+      if (e instanceof NotFoundError) throw notFound();
+      throw e;
+    }
   },
+  notFoundComponent: () => (
+    <div className="mx-auto max-w-3xl px-4 py-20 text-center space-y-3">
+      <h1 className="text-2xl font-semibold">Block not found</h1>
+      <p className="text-sm text-muted-foreground">
+        Nothing on the TEXITcoin chain matches that ID. Double-check it and try the search bar.
+      </p>
+    </div>
+  ),
   component: BlockPage,
 });
 

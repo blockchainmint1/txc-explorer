@@ -48,9 +48,9 @@ export const Route = createFileRoute("/network")({
     ],
   }),
   loader: ({ context: { queryClient } }) => {
-    queryClient.ensureQueryData(peersQO);
-    queryClient.ensureQueryData(connQO);
-    queryClient.ensureQueryData(hashpsQO);
+    void queryClient.ensureQueryData(peersQO).catch(() => {});
+    void queryClient.ensureQueryData(connQO).catch(() => {});
+    void queryClient.ensureQueryData(hashpsQO).catch(() => {});
   },
   component: NetworkPage,
 });

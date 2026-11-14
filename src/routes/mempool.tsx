@@ -36,9 +36,9 @@ export const Route = createFileRoute("/mempool")({
     ],
   }),
   loader: ({ context: { queryClient } }) => {
-    queryClient.ensureQueryData(mempoolQO);
-    queryClient.ensureQueryData(statsQO);
-    queryClient.ensureQueryData(feesQO);
+    void queryClient.ensureQueryData(mempoolQO).catch(() => {});
+    void queryClient.ensureQueryData(statsQO).catch(() => {});
+    void queryClient.ensureQueryData(feesQO).catch(() => {});
   },
   component: MempoolPage,
 });

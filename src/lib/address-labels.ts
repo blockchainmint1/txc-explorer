@@ -24,21 +24,8 @@ export interface AddressLabel {
 // as we confirm them. Keep the list short and only include addresses whose
 // role is public knowledge.
 export const ADDRESS_LABELS: AddressLabel[] = [
-  {
-    address: "T9jXaMFXhu8XoNqSPFTmZ8T1BpXaHM4vGA",
-    name: "TEXITcoin Foundation — Reserve",
-    category: "team",
-    description:
-      "Long-term reserve address held by the TEXITcoin Foundation. Placeholder — replace with the real address.",
-    url: "https://texitcoin.org",
-  },
-  {
-    address: "TBurnBurnBurnBurnBurnBurnBurnBurn",
-    name: "Burn address",
-    category: "burn",
-    description:
-      "Unspendable address used to permanently remove coins from circulation. Placeholder — replace with the real burn address.",
-  },
+  // Add confirmed addresses here, e.g.
+  // { address: "T...", name: "...", category: "team", description: "...", verified: true },
 ];
 
 const BY_ADDRESS = new Map(
