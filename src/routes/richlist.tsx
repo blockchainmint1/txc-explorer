@@ -235,7 +235,7 @@ function ComingSoon() {
         This page will auto-populate once the upstream richlist data source is available.
       </p>
       <p className="text-xs text-muted-foreground/60 font-mono">
-        Data source: explorer.texitcoin.org (currently unavailable)
+        The richlist is temporarily unavailable. Please check back shortly.
       </p>
     </div>
   );
