@@ -5,12 +5,31 @@
 const BASE =
   typeof window === "undefined" ? "https://api.mempool.texitcoin.org" : "";
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`);
+export class NotFoundError extends Error {}
+
+async function fetchOk(path: string): Promise<Response> {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { accept: "application/json, text/plain" },
+    redirect: "manual",
+  });
+  if (res.status === 404 || res.status === 400) throw new NotFoundError(`${res.status} — ${path}`);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} — ${path}`);
-  const ct = res.headers.get("content-type") ?? "";
-  return (ct.includes("application/json") ? res.json() : res.text()) as Promise<T>;
+  return res;
 }
+
+// JSON endpoints: refuse anything that isn't JSON (e.g. a redirect to an HTML page).
+async function get<T>(path: string): Promise<T> {
+  const res = await fetchOk(path);
+  const ct = res.headers.get("content-type") ?? "";
+  if (!ct.includes("json")) throw new Error(`Unexpected response for ${path}`);
+  return res.json() as Promise<T>;
+}
+
+async function getText(path: string): Promise<string> {
+  return (await fetchOk(path)).text();
+}
+
+const seg = (s: string) => encodeURIComponent(s);
 
 export interface Block {
   id: string;
@@ -116,16 +135,16 @@ export interface HashrateResponse {
 }
 
 export const api = {
-  tipHeight: () => get<number>(`/api/v1/blocks/tip/height`),
+  tipHeight: async () => Number(await getText(`/api/v1/blocks/tip/height`)),
   blocks: (startHeight?: number) =>
     get<Block[]>(startHeight != null ? `/api/v1/blocks/${startHeight}` : `/api/v1/blocks`),
-  block: (hash: string) => get<Block>(`/api/v1/block/${hash}`),
-  blockTxids: (hash: string) => get<string[]>(`/api/v1/block/${hash}/txids`),
-  blockHashByHeight: (height: number) =>
-    get<string>(`/api/v1/block-height/${height}`),
-  tx: (txid: string) => get<Tx>(`/api/v1/tx/${txid}`),
-  address: (address: string) => get<AddressInfo>(`/api/v1/address/${address}`),
-  addressTxs: (address: string) => get<Tx[]>(`/api/v1/address/${address}/txs`),
+  block: (hash: string) => get<Block>(`/api/v1/block/${seg(hash)}`),
+  blockTxids: (hash: string) => get<string[]>(`/api/v1/block/${seg(hash)}/txids`),
+  blockHashByHeight: async (height: number) =>
+    (await getText(`/api/v1/block-height/${height}`)).trim(),
+  tx: (txid: string) => get<Tx>(`/api/v1/tx/${seg(txid)}`),
+  address: (address: string) => get<AddressInfo>(`/api/v1/address/${seg(address)}`),
+  addressTxs: (address: string) => get<Tx[]>(`/api/v1/address/${seg(address)}/txs`),
   fees: () => get<RecommendedFees>(`/api/v1/fees/recommended`),
   hashrate3d: () => get<HashrateResponse>(`/api/v1/mining/hashrate/3d`),
   difficultyAdjustment: () =>
@@ -139,9 +158,9 @@ export const api = {
   token: (id: number, limit = 100) =>
     get<TokenDetailResponse>(`/api/v1/address/_token/${id}?limit=${limit}`),
   addressTokens: (address: string) =>
-    get<AddressTokensResponse>(`/api/v1/address/${address}/tokens`),
+    get<AddressTokensResponse>(`/api/v1/address/${seg(address)}/tokens`),
   addressTokenTxs: (address: string) =>
-    get<AddressTokenTxsResponse>(`/api/v1/address/${address}/token-txs`),
+    get<AddressTokenTxsResponse>(`/api/v1/address/${seg(address)}/token-txs`),
   omniStatus: () => get<OmniStatus>(`/api/v1/address/_omni/status`),
 };
 

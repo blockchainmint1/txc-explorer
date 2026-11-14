@@ -158,7 +158,7 @@ function ApiPage() {
                   {e.method}
                 </span>
                 <a
-                  href={`${g.base ?? BASE}${e.path.replace(/\{[^}]+\}/g, (m) => m)}`}
+                  href={`${g.base ?? BASE}${e.path.replace(/\{[^}]+\}/g, (m) => EXAMPLES[m] ?? "0")}`}
                   className="font-mono text-sm hover:text-primary"
                   target="_blank"
                   rel="noreferrer"

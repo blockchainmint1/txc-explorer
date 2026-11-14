@@ -75,8 +75,8 @@ function NetworkPage() {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <StatTile label="Connected peers" value={String(conn)} />
-        <StatTile label="Network hashrate" value={formatHashrate(hashps)} />
+        <StatTile label="Connected peers" value={conn == null ? "—" : String(conn)} />
+        <StatTile label="Network hashrate" value={hashps == null ? "—" : formatHashrate(hashps)} />
         <StatTile
           label="Avg block time"
           value={diff ? `${(diff.timeAvg / 1000 / 60).toFixed(2)} min` : "—"}
