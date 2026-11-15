@@ -15,7 +15,7 @@ function baseUrl(): string {
 function authHeader(): string {
   const user = process.env.TXC_RPC_USER ?? "";
   const pass = process.env.TXC_RPC_PASSWORD ?? "";
-  return "Basic " + Buffer.from(`${user}:${pass}`).toString("base64");
+  return "Basic " + btoa(`${user}:${pass}`);
 }
 
 export async function rpc<T = unknown>(
@@ -29,6 +29,7 @@ export async function rpc<T = unknown>(
       authorization: authHeader(),
     },
     body: JSON.stringify({ jsonrpc: "1.0", id: method, method, params }),
+    signal: AbortSignal.timeout(8000),
   });
   const text = await res.text();
   let body: RpcSuccess<T> | RpcFailure;

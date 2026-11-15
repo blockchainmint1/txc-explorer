@@ -10,7 +10,7 @@ const mempoolQO = queryOptions({
 });
 const statsQO = queryOptions({
   queryKey: ["mempool", "2h"],
-  queryFn: () => api.mempoolStats2h(),
+  queryFn: () => api.mempoolStats2h().catch(() => []),
   refetchInterval: 30_000,
 });
 const feesQO = queryOptions({
@@ -36,9 +36,9 @@ export const Route = createFileRoute("/mempool")({
     ],
   }),
   loader: ({ context: { queryClient } }) => {
-    queryClient.ensureQueryData(mempoolQO);
-    queryClient.ensureQueryData(statsQO);
-    queryClient.ensureQueryData(feesQO);
+    void queryClient.ensureQueryData(mempoolQO).catch(() => {});
+    void queryClient.ensureQueryData(statsQO).catch(() => {});
+    void queryClient.ensureQueryData(feesQO).catch(() => {});
   },
   component: MempoolPage,
 });

@@ -7,6 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // JSON payload — "good enough" per the migration brief.
 
 const MEMPOOL = "https://api.mempool.texitcoin.org";
+const SAFE = /^[A-Za-z0-9]{20,100}$/;
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -48,15 +49,17 @@ async function mempool(path: string): Promise<Response> {
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 
-async function handle(path: string, url: URL): Promise<Response> {
+async function handle(path: string, _url: URL): Promise<Response> {
   const { rpcCalls } = await import("@/lib/txc-rpc.server");
+  const { splitHostPort } = await import("@/lib/supply.server");
   const parts = path.split("/").filter(Boolean);
   const head = parts[0] ?? "";
 
   switch (head) {
     case "getmoneysupply": {
-      const info = await rpcCalls.gettxoutsetinfo();
-      return text(String(info.total_amount));
+      const { getSupplyTxc } = await import("@/lib/supply.server");
+      const s = await getSupplyTxc();
+      return s == null ? text("supply unavailable", 502) : text(String(s));
     }
 
     case "getcurrentprice": {
@@ -76,7 +79,7 @@ async function handle(path: string, url: URL): Promise<Response> {
       // placeholder so downstream renderers don't crash on missing keys.
       const peers = await rpcCalls.getpeerinfo();
       const rows = peers.map((p) => {
-        const [addr, port] = (p.addr ?? "").split(":");
+        const { host: addr, port } = splitHostPort(p.addr ?? "");
         return {
           createdAt: p.conntime
             ? new Date(p.conntime * 1000).toISOString()
@@ -103,8 +106,10 @@ async function handle(path: string, url: URL): Promise<Response> {
       // /ext/getbalance/{address} → balance in TXC (decimal string).
       const address = parts[1];
       if (!address) return text("address required", 400);
+      if (!SAFE.test(address)) return text("invalid address", 400);
       const res = await fetch(`${MEMPOOL}/api/v1/address/${address}`);
-      if (!res.ok) return text("0");
+      if (res.status === 400 || res.status === 404) return text("invalid address", 400);
+      if (!res.ok) return text("upstream unavailable", 502);
       const a = (await res.json()) as {
         chain_stats: { funded_txo_sum: number; spent_txo_sum: number };
         mempool_stats: { funded_txo_sum: number; spent_txo_sum: number };
@@ -117,17 +122,17 @@ async function handle(path: string, url: URL): Promise<Response> {
 
     case "getaddress":
       // /ext/getaddress/{address}
-      if (!parts[1]) return text("address required", 400);
+      if (!parts[1] || !SAFE.test(parts[1])) return text("address required", 400);
       return mempool(`/api/v1/address/${parts[1]}`);
 
     case "getaddresstxs":
       // /ext/getaddresstxs/{address}/{start}/{length}
-      if (!parts[1]) return text("address required", 400);
+      if (!parts[1] || !SAFE.test(parts[1])) return text("address required", 400);
       return mempool(`/api/v1/address/${parts[1]}/txs`);
 
     case "gettx":
       // /ext/gettx/{txid}
-      if (!parts[1]) return text("txid required", 400);
+      if (!parts[1] || !SAFE.test(parts[1])) return text("txid required", 400);
       return mempool(`/api/v1/tx/${parts[1]}`);
 
     case "getdistribution":
@@ -135,10 +140,11 @@ async function handle(path: string, url: URL): Promise<Response> {
     case "getsummary": {
       // Compose a summary bundle. Matches the fields the old /ext/getsummary
       // was documented to return; extras are ignored by well-behaved clients.
-      const [chain, mining, txout] = await Promise.all([
+      const { getSupplyTxc } = await import("@/lib/supply.server");
+      const [chain, mining, supply] = await Promise.all([
         rpcCalls.getblockchaininfo(),
         rpcCalls.getmininginfo().catch(() => null),
-        rpcCalls.gettxoutsetinfo().catch(() => null),
+        getSupplyTxc(),
       ]);
       const { getMarketData } = await import("@/lib/market.functions");
       const market = await getMarketData().catch(() => null);
@@ -146,7 +152,7 @@ async function handle(path: string, url: URL): Promise<Response> {
       return json({
         difficulty: chain.difficulty,
         difficultyHybrid: "",
-        supply: txout?.total_amount ?? 0,
+        supply: supply ?? 0,
         hashrate: mining ? (mining.networkhashps / 1e9).toFixed(4) : "0",
         lastPrice: market?.priceUsd ?? 0,
         lastUSDPrice: market?.priceUsd ?? 0,
@@ -171,7 +177,8 @@ export const Route = createFileRoute("/ext/$")({
         try {
           return await handle(splat, url);
         } catch (e) {
-          return text((e as Error).message ?? "error", 502);
+          console.error("ext api error", e);
+          return text("upstream unavailable", 502);
         }
       },
       OPTIONS: async () =>

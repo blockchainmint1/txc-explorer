@@ -41,8 +41,8 @@ function MovementPage() {
           Large coin movements
         </h1>
         <p className="text-sm text-muted-foreground max-w-xl">
-          Transactions where 5,000 TXC or more moved in a single transaction.
-          Newest first.
+          Transactions where 5,000 TXC or more moved in a single transaction,
+          from roughly the last 45 blocks. Newest first.
         </p>
       </div>
 
@@ -89,6 +89,13 @@ function MovementPage() {
                 </td>
               </tr>
             ))}
+            {txs.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                  No transfers of 5,000 TXC or more in the most recent blocks.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

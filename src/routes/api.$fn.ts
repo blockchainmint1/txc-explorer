@@ -54,7 +54,7 @@ export const Route = createFileRoute("/api/$fn")({
               return text(String(await rpcCalls.getnetworkhashps()));
             case "getblockhash": {
               const idx = Number(url.searchParams.get("index"));
-              if (!Number.isFinite(idx)) return err("index required", 400);
+              if (!Number.isInteger(idx) || idx < 0 || idx > 100_000_000) return err("index required", 400);
               return text(await rpcCalls.getblockhash(idx));
             }
             case "getblock": {
@@ -72,8 +72,9 @@ export const Route = createFileRoute("/api/$fn")({
             case "getmoneysupply": {
               // Old explorer returned "This method is disabled"; we can now
               // answer it from RPC (UTXO set total).
-              const info = await rpcCalls.gettxoutsetinfo();
-              return text(String(info.total_amount));
+              const { getSupplyTxc } = await import("@/lib/supply.server");
+              const s = await getSupplyTxc();
+              return s == null ? err("supply unavailable", 502) : text(String(s));
             }
             case "getmaxmoney":
               // TEXITcoin hard cap.
@@ -86,7 +87,8 @@ export const Route = createFileRoute("/api/$fn")({
               return new Response("Not found", { status: 404, headers: CORS });
           }
         } catch (e) {
-          return err((e as Error).message ?? "rpc error", 502);
+          console.error("legacy api error", params.fn, e);
+          return err("upstream unavailable", 502);
         }
       },
       OPTIONS: async () =>

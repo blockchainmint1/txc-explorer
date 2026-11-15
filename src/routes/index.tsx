@@ -96,9 +96,9 @@ export const Route = createFileRoute("/")({
     ],
   }),
   loader: ({ context: { queryClient } }) => {
-    queryClient.ensureQueryData(blocksQO);
-    queryClient.ensureQueryData(feesQO);
-    queryClient.ensureQueryData(diffQO);
+    void queryClient.ensureQueryData(blocksQO).catch(() => {});
+    void queryClient.ensureQueryData(feesQO).catch(() => {});
+    void queryClient.ensureQueryData(diffQO).catch(() => {});
   },
   component: Index,
 });
@@ -276,7 +276,7 @@ function Market() {
     change >= 0 ? "text-emerald-400" : "text-destructive";
   const changeSign = change >= 0 ? "+" : "";
   // Prefer authoritative on-chain supply; fall back to market provider only if unavailable.
-  const circulating = supply || market.circulatingSupply || 0;
+  const circulating = supply ?? 0;
   const marketCap =
     market.marketCapUsd && market.marketCapUsd > 0
       ? (supply && market.priceUsd ? supply * market.priceUsd : market.marketCapUsd)
@@ -316,7 +316,7 @@ function Market() {
         />
         <StatTile
           label="Circulating supply"
-          value={`${Math.round(circulating).toLocaleString()} TXC`}
+          value={supply == null ? "—" : `${Math.round(circulating).toLocaleString()} TXC`}
           sub={
             market.maxSupply
               ? `of ${Math.round(market.maxSupply).toLocaleString()} max`
@@ -385,7 +385,7 @@ function Stats() {
           label="Avg block time"
           value={
             avgBlockTime
-              ? `${Math.round(avgBlockTime / 60)}m ${avgBlockTime % 60}s`
+              ? `${Math.floor(avgBlockTime / 60)}m ${avgBlockTime % 60}s`
               : "—"
           }
           sub={`last ${blocks.length} blocks`}
@@ -403,7 +403,8 @@ function Stats() {
 function RetargetCard({ diff }: { diff: { progressPercent: number; difficultyChange: number; remainingBlocks: number; estimatedRetargetDate: number; nextRetargetHeight: number } }) {
   const changeColor = diff.difficultyChange >= 0 ? "text-emerald-400" : "text-destructive";
   const changeSign = diff.difficultyChange >= 0 ? "+" : "";
-  const eta = new Date(diff.estimatedRetargetDate * 1000);
+  // API returns milliseconds
+  const eta = new Date(diff.estimatedRetargetDate > 1e12 ? diff.estimatedRetargetDate : diff.estimatedRetargetDate * 1000);
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());

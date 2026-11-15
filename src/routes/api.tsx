@@ -28,9 +28,24 @@ type Group = {
 };
 
 const BASE = "https://api.mempool.texitcoin.org";
-// Legacy Iquidus-style endpoints are mirrored by this explorer (same origin)
-// and proxied to the old node — they do NOT live on the mempool API host.
-const LEGACY_BASE = "https://explorer2.texitcoin.org";
+// Legacy Iquidus-style endpoints are answered by this explorer itself (from
+// the TXC node and the mempool indexer) — they do NOT live on the mempool API host.
+const LEGACY_BASE = "https://explorer.texitcoin.org";
+
+// Real on-chain values so every docs link opens a working example.
+const EX_BLOCK = "8232ffe23efaa768d06468c9ee23443c6bb97d999c6ef854033af4dbe22b203d";
+const EX_TX = "94c18508dee8aafa3666bab778f276e84ea9542945f91de68c39eeceb636f4e8";
+const EX_ADDR = "TcL9W7pfcMsJ8D9NHotmFTjG5QRDVtmXtF";
+function exampleUrl(path: string): string {
+  const isAddr = /address|balance|\/qr\//i.test(path);
+  return path
+    .replace(/\{(hash|address)\}/g, isAddr ? EX_ADDR : EX_BLOCK)
+    .replace(/\{txid\}/g, EX_TX)
+    .replace(/\{start\}/g, "0")
+    .replace(/\{length\}/g, "10")
+    .replace(/\{height\}|\{index\}/g, "1000")
+    .replace(/\{[^}]+\}/g, "1");
+}
 
 const groups: Group[] = [
   {
@@ -158,7 +173,7 @@ function ApiPage() {
                   {e.method}
                 </span>
                 <a
-                  href={`${g.base ?? BASE}${e.path.replace(/\{[^}]+\}/g, (m) => m)}`}
+                  href={`${g.base ?? BASE}${exampleUrl(e.path)}`}
                   className="font-mono text-sm hover:text-primary"
                   target="_blank"
                   rel="noreferrer"
@@ -183,7 +198,7 @@ function ApiPage() {
           </li>
           <li>
             The same endpoints are also served on this domain (
-            <span className="font-mono">explorer2.texitcoin.org</span>) so you
+            <span className="font-mono">explorer.texitcoin.org</span>) so you
             can point at either host.
           </li>
           <li>

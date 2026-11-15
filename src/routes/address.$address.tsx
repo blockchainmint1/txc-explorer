@@ -64,23 +64,22 @@ function AddressPage() {
 
   if (infoQ.error) {
     const msg = String((infoQ.error as Error).message ?? "");
-    const notSupported = msg.includes("405");
+    const invalid = msg.startsWith("400") || msg.startsWith("404");
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 space-y-4">
         <span className="label-eyebrow">Address</span>
         <h1 className="font-mono text-lg break-all text-primary">{address}</h1>
         <div className="border border-border bg-card p-6 space-y-2">
           <p className="text-sm">
-            {notSupported
-              ? "Address lookups aren't available on this node yet."
-              : "Couldn't load this address."}
+            {invalid
+              ? "That doesn't look like a valid TEXITcoin address."
+              : "Couldn't load this address right now."}
           </p>
           <p className="text-xs text-muted-foreground">
-            The TXC mempool backend currently runs against bitcoind without an
-            address index. Try searching by block height, block hash, or txid
-            instead.
+            {invalid
+              ? "Double-check the address and try again."
+              : "The data service may be briefly unavailable. Try again in a minute."}
           </p>
-          <p className="text-xs text-muted-foreground font-mono">{msg}</p>
         </div>
       </div>
     );

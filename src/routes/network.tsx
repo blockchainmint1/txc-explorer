@@ -48,9 +48,9 @@ export const Route = createFileRoute("/network")({
     ],
   }),
   loader: ({ context: { queryClient } }) => {
-    queryClient.ensureQueryData(peersQO);
-    queryClient.ensureQueryData(connQO);
-    queryClient.ensureQueryData(hashpsQO);
+    void queryClient.ensureQueryData(peersQO).catch(() => {});
+    void queryClient.ensureQueryData(connQO).catch(() => {});
+    void queryClient.ensureQueryData(hashpsQO).catch(() => {});
   },
   component: NetworkPage,
 });
@@ -70,13 +70,13 @@ function NetworkPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Peers & nodes</h1>
         <p className="text-sm text-muted-foreground max-w-xl">
           TEXITcoin network peers that have connected to the explorer node in the
-          last 24 hours. Use the addnode lines below to bootstrap your wallet.
+          right now. Use the addnode lines below to bootstrap your wallet.
         </p>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <StatTile label="Connected peers" value={String(conn)} />
-        <StatTile label="Network hashrate" value={formatHashrate(hashps)} />
+        <StatTile label="Connected peers" value={conn == null ? "—" : String(conn)} />
+        <StatTile label="Network hashrate" value={hashps == null ? "—" : formatHashrate(hashps)} />
         <StatTile
           label="Avg block time"
           value={diff ? `${(diff.timeAvg / 1000 / 60).toFixed(2)} min` : "—"}
@@ -87,7 +87,7 @@ function NetworkPage() {
         />
       </div>
 
-      {countries.length > 0 && (
+      {countries.some((c) => c.code) && (
         <section className="space-y-3">
           <h2 className="label-eyebrow">Geographic distribution</h2>
           <div className="border border-border bg-card p-4 space-y-2">
@@ -112,7 +112,7 @@ function NetworkPage() {
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            Based on the peers connected to our explorer node in the last 24 hours.
+            Based on the peers currently connected to our explorer node.
           </p>
         </section>
       )}

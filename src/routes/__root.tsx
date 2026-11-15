@@ -9,6 +9,8 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 
+import { useState } from "react";
+import { Menu, X } from "lucide-react";
 import appCss from "../styles.css?url";
 import { Logo } from "@/components/Logo";
 import { SearchBar } from "@/components/SearchBar";
@@ -93,13 +95,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "TXC Explorer — TEXITcoin Block Explorer" },
-      { name: "description", content: "TEXITcoin Explorer allows users to view and analyze TEXITcoin blockchain data." },
-      { property: "og:description", content: "TEXITcoin Explorer allows users to view and analyze TEXITcoin blockchain data." },
-      { name: "twitter:description", content: "TEXITcoin Explorer allows users to view and analyze TEXITcoin blockchain data." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f5cdd10e-2bdf-4ed6-acac-aa956f8892b6/id-preview-7ddd7515--97d01727-97c2-46ad-bb3c-6b20ff557eeb.lovable.app-1781434145103.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f5cdd10e-2bdf-4ed6-acac-aa956f8892b6/id-preview-7ddd7515--97d01727-97c2-46ad-bb3c-6b20ff557eeb.lovable.app-1781434145103.png" },
+      { name: "twitter:description", content: "Browse blocks, transactions, and addresses on the TEXITcoin (TXC) network." },
     ],
     links: [
       {
@@ -149,6 +146,51 @@ function RootComponent() {
   );
 }
 
+const NAV = [
+  { to: "/mempool" as const, label: "Mempool" },
+  { to: "/movement" as const, label: "Movement" },
+  { to: "/network" as const, label: "Network" },
+  { to: "/richlist" as const, label: "Richlist" },
+  { to: "/tokens" as const, label: "Tokens" },
+  { to: "/markets" as const, label: "Markets" },
+  { to: "/api" as const, label: "API" },
+];
+
+function MobileMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="lg:hidden relative">
+      <button
+        type="button"
+        aria-label="Open menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="p-2 hover:text-foreground"
+      >
+        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full mt-2 w-48 border border-border bg-card shadow-lg py-1 z-40">
+          <Link to="/" className="block px-4 py-2 hover:bg-secondary" onClick={() => setOpen(false)}>
+            Home
+          </Link>
+          {NAV.map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              onClick={() => setOpen(false)}
+              className="block px-4 py-2 hover:bg-secondary hover:text-foreground"
+              activeProps={{ className: "text-foreground" }}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SiteHeader() {
   const router = useRouter();
   const isHome = router.state.location.pathname === "/";
@@ -167,24 +209,17 @@ function SiteHeader() {
           </div>
         )}
         <nav className="ml-auto flex items-center gap-4 text-sm text-muted-foreground">
-          {[
-            { to: "/mempool" as const, label: "Mempool" },
-            { to: "/movement" as const, label: "Movement" },
-            { to: "/network" as const, label: "Network" },
-            { to: "/richlist" as const, label: "Richlist" },
-            { to: "/tokens" as const, label: "Tokens" },
-            { to: "/markets" as const, label: "Markets" },
-            { to: "/api" as const, label: "API" },
-          ].map((l) => (
+          {NAV.map((l) => (
             <Link
               key={l.to}
               to={l.to}
-              className="hover:text-foreground transition-colors hidden sm:inline"
+              className="hover:text-foreground transition-colors hidden lg:inline"
               activeProps={{ className: "text-foreground" }}
             >
               {l.label}
             </Link>
           ))}
+          <MobileMenu />
           <ThemeToggle />
         </nav>
       </div>

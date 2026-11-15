@@ -25,15 +25,15 @@ function PrivacyPage() {
         <span className="label-eyebrow">Legal</span>
         <h1 className="text-3xl font-semibold tracking-tight">Privacy</h1>
         <p className="text-xs text-muted-foreground">
-          Last updated: June 15, 2026
+          Last updated: November 14, 2026
         </p>
       </div>
 
       <div className="prose-invert space-y-4 text-sm text-muted-foreground leading-relaxed">
         <p>
-          TXC Explorer is a stateless front-end for the public TEXITcoin
-          mempool API. We don't run accounts, we don't run ads, and we don't
-          set tracking cookies.
+          TXC Explorer reads public TEXITcoin blockchain data and shows it to
+          you. We don't run accounts, we don't run ads, and we don't set
+          tracking cookies.
         </p>
 
         <h2 className="text-base font-semibold text-foreground pt-2">
@@ -50,11 +50,12 @@ function PrivacyPage() {
           What we proxy
         </h2>
         <p>
-          Block, transaction, and mempool data are fetched from{" "}
+          Block, transaction, address, token, supply, and richlist data are
+          fetched from{" "}
           <span className="font-mono">api.mempool.texitcoin.org</span>. Network
-          peer, hashrate, supply, and large-movement data are proxied through
-          this site from <span className="font-mono">explorer.texitcoin.org</span>.
-          USD market data is fetched from CoinGecko.
+          peer, connection, and hashrate figures come from our own TEXITcoin
+          node. USD market data comes from CoinMarketCap, with CoinGecko as a
+          backup and as the source for the exchange list.
         </p>
         <p>
           When you search for a block height, transaction id, or address, that
@@ -66,7 +67,9 @@ function PrivacyPage() {
           Cookies and storage
         </h2>
         <p>
-          None. No cookies, no local storage, no analytics scripts.
+          No cookies and no analytics scripts. The only thing stored in your
+          browser is your light/dark theme choice, so the site remembers it
+          next visit.
         </p>
 
         <h2 className="text-base font-semibold text-foreground pt-2">

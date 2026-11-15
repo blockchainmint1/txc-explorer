@@ -31,42 +31,26 @@ export interface RichlistEntry {
 }
 
 export const getConnectionCount = createServerFn({ method: "GET" }).handler(
-  async () => {
+  async (): Promise<number | null> => {
     const { rpcCalls } = await import("./txc-rpc.server");
-    return (await rpcCalls.getconnectioncount().catch(() => 0)) || 0;
+    const { cached } = await import("./cache.server");
+    return cached("conn", 30_000, () => rpcCalls.getconnectioncount()).catch(() => null);
   },
 );
 
 export const getNetworkHashps = createServerFn({ method: "GET" }).handler(
-  async () => {
+  async (): Promise<number | null> => {
     const { rpcCalls } = await import("./txc-rpc.server");
-    return (await rpcCalls.getnetworkhashps().catch(() => 0)) || 0;
+    const { cached } = await import("./cache.server");
+    return cached("hashps", 60_000, () => rpcCalls.getnetworkhashps()).catch(() => null);
   },
 );
 
+// Circulating supply straight from the mempool indexer (cached). null = unavailable.
 export const getMoneySupply = createServerFn({ method: "GET" }).handler(
-  async () => {
-    // Prefer the mempool indexer's supply endpoint — it's a fast lookup and
-    // keeps this app pointed at api.mempool.texitcoin.org rather than
-    // depending on a direct RPC round trip for a value we read on every load.
-    try {
-      const res = await fetch(
-        "https://api.mempool.texitcoin.org/api/address/_supply",
-        { headers: { accept: "application/json" } },
-      );
-      if (res.ok) {
-        const j = (await res.json()) as { circulating?: number; circulating_sats?: number };
-        if (typeof j.circulating === "number" && j.circulating > 0) return j.circulating;
-        if (typeof j.circulating_sats === "number" && j.circulating_sats > 0) {
-          return j.circulating_sats / 1e8;
-        }
-      }
-    } catch {
-      // fall through to RPC
-    }
-    const { rpcCalls } = await import("./txc-rpc.server");
-    const info = await rpcCalls.gettxoutsetinfo().catch(() => null);
-    return info?.total_amount ?? 0;
+  async (): Promise<number | null> => {
+    const { getSupplyTxc } = await import("./supply.server");
+    return getSupplyTxc();
   },
 );
 
@@ -79,15 +63,47 @@ export const getMoneySupply = createServerFn({ method: "GET" }).handler(
 type Adjustment = [time: number, height: number, difficulty: number, adjustment: number];
 type HashratePeriod = "7d" | "1m" | "3m" | "6m" | "1y" | "3y";
 export const getHashrateHistory = createServerFn({ method: "GET" })
-  .inputValidator((input: { period?: HashratePeriod } | undefined) => ({
-    period: input?.period ?? "7d",
-  }))
+  .inputValidator((input: { period?: HashratePeriod } | undefined) => {
+    const allowed: HashratePeriod[] = ["7d", "1m", "3m", "6m", "1y", "3y"];
+    const period = input?.period ?? "7d";
+    return { period: allowed.includes(period) ? period : ("7d" as HashratePeriod) };
+  })
   .handler(async ({ data }): Promise<{
     hashrates: { timestamp: number; avgHashrate: number }[];
     currentHashrate: number;
   }> => {
-    // The mempool endpoint doesn't support a true 7d window; request a wider
-    // period and filter down to the last 7 days when needed.
+    // 7-day view: sample the node's own hashrate estimate every 12 hours
+    // (480 blocks ≈ 1 day of 3-minute blocks). Cached 30 min.
+    if (data.period === "7d") {
+      try {
+        const { rpcCalls } = await import("./txc-rpc.server");
+        const { cached } = await import("./cache.server");
+        const series = await cached("hashrate-7d", 30 * 60_000, async () => {
+          const tip = await rpcCalls.getblockcount();
+          const step = 240; // ~12h
+          const heights = Array.from({ length: 16 }, (_, i) => tip - (15 - i) * step);
+          const blocks = await Promise.all(
+            heights.map(async (h) => {
+              const hash = await rpcCalls.getblockhash(h);
+              return (await rpcCalls.getblock(hash, 1)) as { time: number; difficulty: number };
+            }),
+          );
+          // Hashrate over each 12h window = difficulty * 2^32 / avg block time.
+          const out: { timestamp: number; avgHashrate: number }[] = [];
+          for (let i = 1; i < blocks.length; i++) {
+            const dt = (blocks[i].time - blocks[i - 1].time) / step;
+            if (dt > 0) out.push({ timestamp: blocks[i].time, avgHashrate: (blocks[i].difficulty * 2 ** 32) / dt });
+          }
+          return out;
+        });
+        if (series.length > 1) {
+          return { hashrates: series, currentHashrate: series[series.length - 1].avgHashrate };
+        }
+      } catch (e) {
+        console.error("hashrate 7d via node failed, falling back", e);
+      }
+    }
+    // Fallback: derive from difficulty adjustments.
     const upstreamPeriod = data.period === "7d" ? "1m" : data.period;
     const res = await fetch(
       `https://api.mempool.texitcoin.org/api/v1/mining/difficulty-adjustments/${upstreamPeriod}`,
@@ -114,18 +130,20 @@ export const getHashrateHistory = createServerFn({ method: "GET" })
       points.push({ timestamp: tNow, avgHashrate: hashrate });
     }
     // Current hashrate: use the most recent difficulty against the target
-    // block time (600s for TXC), matching what `getnetworkhashps` reports.
+    // block time (180s for TXC — 3-minute blocks), matching what `getnetworkhashps` reports.
     const latest = sorted[sorted.length - 1];
-    const currentHashrate = latest ? (latest[2] * Math.pow(2, 32)) / 600 : 0;
+    const currentHashrate = latest ? (latest[2] * Math.pow(2, 32)) / 180 : 0;
     return { hashrates: points, currentHashrate };
   });
 
 export const getNetworkPeers = createServerFn({ method: "GET" }).handler(
   async (): Promise<LegacyPeer[]> => {
     const { rpcCalls } = await import("./txc-rpc.server");
-    const peers = await rpcCalls.getpeerinfo().catch(() => []);
+    const { splitHostPort } = await import("./supply.server");
+    const { cached } = await import("./cache.server");
+    const peers = await cached("peers", 60_000, () => rpcCalls.getpeerinfo()).catch(() => []);
     return peers.map((p) => {
-      const [addr, port] = (p.addr ?? "").split(":");
+      const { host: addr, port } = splitHostPort(p.addr ?? "");
       return {
         createdAt: p.conntime
           ? new Date(p.conntime * 1000).toISOString()
@@ -146,12 +164,57 @@ export const getLargeMovements = createServerFn({ method: "GET" })
     min: Math.max(1, input?.min ?? 5000),
     count: Math.min(200, Math.max(1, input?.count ?? 50)),
   }))
-  .handler(async (): Promise<LegacyMovement[]> => {
-    // The old Iquidus box maintained an off-chain index of "large txs"; the
-    // new node doesn't. Rather than scan every recent block on every load,
-    // we return an empty list until we build a dedicated indexer for this.
-    return [];
+  .handler(async ({ data }): Promise<LegacyMovement[]> => {
+    // Scan the most recent ~45 blocks for large transfers. Cached 2 minutes
+    // so visitor traffic never multiplies upstream calls.
+    const { cached } = await import("./cache.server");
+    const all = await cached("movement-scan", 120_000, scanRecentMovements).catch(() => []);
+    return all.filter((m) => m.amount >= data.min).slice(0, data.count);
   });
+
+const MEMPOOL_API = "https://api.mempool.texitcoin.org/api/v1";
+async function getJson<T>(path: string): Promise<T> {
+  const r = await fetch(`${MEMPOOL_API}${path}`, {
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`${r.status} ${path}`);
+  return r.json() as Promise<T>;
+}
+
+async function scanRecentMovements(): Promise<LegacyMovement[]> {
+  type B = { id: string; height: number; timestamp: number; tx_count: number };
+  type T = { txid: string; vin: { is_coinbase: boolean }[]; vout: { value: number }[] };
+  const first = await getJson<B[]>("/blocks");
+  const blocks = [...first];
+  for (let i = 0; i < 2 && blocks.length; i++) {
+    const next = blocks[blocks.length - 1].height - 1;
+    if (next < 0) break;
+    blocks.push(...(await getJson<B[]>(`/blocks/${next}`)));
+  }
+  const out: LegacyMovement[] = [];
+  await Promise.all(
+    blocks
+      .filter((b) => b.tx_count > 1)
+      .map(async (b) => {
+        const txs = await getJson<T[]>(`/block/${b.id}/txs`).catch(() => [] as T[]);
+        for (const t of txs) {
+          if (t.vin.some((v) => v.is_coinbase)) continue;
+          const amount = t.vout.reduce((s, v) => s + v.value, 0) / 1e8;
+          if (amount < 1000) continue;
+          out.push({
+            blockindex: b.height,
+            blockhash: b.id,
+            txid: t.txid,
+            recipients: t.vout.length,
+            amount,
+            timestamp: b.timestamp,
+          });
+        }
+      }),
+  );
+  return out.sort((x, y) => y.blockindex - x.blockindex);
+}
 
 interface UpstreamRichlist {
   computed_at: number;
@@ -176,22 +239,8 @@ export const getRichlist = createServerFn({ method: "GET" })
     );
     if (!res.ok) return { entries: [], source: "none", supplySats: 0, indexedTip: 0 };
     const snap = (await res.json()) as UpstreamRichlist;
-    // Authoritative circulating supply straight from the mempool indexer.
-    let supplyTxc = 0;
-    try {
-      const sres = await fetch(
-        "https://api.mempool.texitcoin.org/api/address/_supply",
-        { headers: { accept: "application/json" } },
-      );
-      if (sres.ok) {
-        const sj = (await sres.json()) as { circulating?: number; circulating_sats?: number };
-        supplyTxc =
-          sj.circulating ??
-          (sj.circulating_sats ? sj.circulating_sats / 1e8 : 0);
-      }
-    } catch {
-      supplyTxc = 0;
-    }
+    const { getSupplyTxc } = await import("./supply.server");
+    const supplyTxc = (await getSupplyTxc()) ?? 0;
     // Fallback: sum of returned balances if supply lookup fails (will under-report).
     const supplySats =
       supplyTxc > 0

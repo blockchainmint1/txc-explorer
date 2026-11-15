@@ -94,6 +94,13 @@ async function fromCoinGecko(): Promise<MarketData | null> {
 
 export const getMarketData = createServerFn({ method: "GET" }).handler(
   async (): Promise<MarketData> => {
+    const { cached } = await import("./cache.server");
+    return cached("market", 120_000, loadMarketData).catch(() => EMPTY);
+  },
+);
+
+async function loadMarketData(): Promise<MarketData> {
+  {
     const key = process.env.CMC_API;
     if (key) {
       try {
@@ -109,9 +116,9 @@ export const getMarketData = createServerFn({ method: "GET" }).handler(
     } catch (err) {
       console.error("CoinGecko fetch failed:", err);
     }
-    return EMPTY;
-  },
-);
+    throw new Error("no market source");
+  }
+}
 
 export interface PricePoint {
   t: number; // unix seconds
@@ -192,6 +199,13 @@ export interface PriceHistory {
 
 export const getPriceHistory = createServerFn({ method: "GET" }).handler(
   async (): Promise<PriceHistory> => {
+    const { cached } = await import("./cache.server");
+    return cached("price-history", 30 * 60_000, loadPriceHistory).catch(() => ({ points: [], source: "none" }));
+  },
+);
+
+async function loadPriceHistory(): Promise<PriceHistory> {
+  {
     const days = 30;
     const key = process.env.CMC_API;
     if (key) {
@@ -206,10 +220,10 @@ export const getPriceHistory = createServerFn({ method: "GET" }).handler(
       return await coinGeckoHistory(days);
     } catch (err) {
       console.error("CoinGecko history fetch failed:", err);
-      return { points: [], source: "none" };
+      throw err;
     }
-  },
-);
+  }
+}
 
 export interface Ticker {
   exchange: string;
@@ -228,6 +242,13 @@ export interface Tickers {
 
 export const getMarketTickers = createServerFn({ method: "GET" }).handler(
   async (): Promise<Tickers> => {
+    const { cached } = await import("./cache.server");
+    return cached("tickers", 10 * 60_000, loadTickers);
+  },
+);
+
+async function loadTickers(): Promise<Tickers> {
+  {
     try {
       const res = await fetch(
         "https://api.coingecko.com/api/v3/coins/texitcoin/tickers?include_exchange_logo=false&depth=false",
@@ -255,5 +276,5 @@ export const getMarketTickers = createServerFn({ method: "GET" }).handler(
       console.error("CG tickers fetch failed:", err);
       return { tickers: [], source: "none" };
     }
-  },
-);
+  }
+}

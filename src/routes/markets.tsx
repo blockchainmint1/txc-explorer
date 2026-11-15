@@ -53,10 +53,10 @@ export const Route = createFileRoute("/markets")({
     ],
   }),
   loader: ({ context: { queryClient } }) => {
-    queryClient.ensureQueryData(marketQO);
-    queryClient.ensureQueryData(historyQO);
-    queryClient.ensureQueryData(tickersQO);
-    queryClient.ensureQueryData(supplyQO);
+    void queryClient.ensureQueryData(marketQO).catch(() => {});
+    void queryClient.ensureQueryData(historyQO).catch(() => {});
+    void queryClient.ensureQueryData(tickersQO).catch(() => {});
+    void queryClient.ensureQueryData(supplyQO).catch(() => {});
   },
   component: MarketsPage,
 });
@@ -66,7 +66,7 @@ function MarketsPage() {
   const history = useQuery(historyQO).data;
   const tickers = useQuery(tickersQO).data;
   const onChainSupply = useQuery(supplyQO).data;
-  const circulating = onChainSupply || market.circulatingSupply || 0;
+  const circulating = onChainSupply ?? 0;
   const marketCap =
     onChainSupply && market.priceUsd
       ? onChainSupply * market.priceUsd
@@ -132,7 +132,7 @@ function MarketsPage() {
         />
         <StatTile
           label="Circulating"
-          value={`${Math.round(circulating).toLocaleString()} TXC`}
+          value={onChainSupply == null ? "—" : `${Math.round(circulating).toLocaleString()} TXC`}
           sub={
             market.maxSupply
               ? `of ${Math.round(market.maxSupply).toLocaleString()} max`
