@@ -81,17 +81,20 @@ export const getHashrateHistory = createServerFn({ method: "GET" })
         const series = await cached("hashrate-7d", 30 * 60_000, async () => {
           const tip = await rpcCalls.getblockcount();
           const step = 240; // ~12h
-          const heights = Array.from({ length: 15 }, (_, i) => tip - (14 - i) * step);
-          return Promise.all(
+          const heights = Array.from({ length: 16 }, (_, i) => tip - (15 - i) * step);
+          const blocks = await Promise.all(
             heights.map(async (h) => {
-              const [hps, hash] = await Promise.all([
-                rpcCalls.getnetworkhashps(480, h),
-                rpcCalls.getblockhash(h),
-              ]);
-              const blk = (await rpcCalls.getblock(hash, 1)) as { time: number };
-              return { timestamp: blk.time, avgHashrate: hps };
+              const hash = await rpcCalls.getblockhash(h);
+              return (await rpcCalls.getblock(hash, 1)) as { time: number; difficulty: number };
             }),
           );
+          // Hashrate over each 12h window = difficulty * 2^32 / avg block time.
+          const out: { timestamp: number; avgHashrate: number }[] = [];
+          for (let i = 1; i < blocks.length; i++) {
+            const dt = (blocks[i].time - blocks[i - 1].time) / step;
+            if (dt > 0) out.push({ timestamp: blocks[i].time, avgHashrate: (blocks[i].difficulty * 2 ** 32) / dt });
+          }
+          return out;
         });
         if (series.length > 1) {
           return { hashrates: series, currentHashrate: series[series.length - 1].avgHashrate };
