@@ -72,8 +72,35 @@ export const getHashrateHistory = createServerFn({ method: "GET" })
     hashrates: { timestamp: number; avgHashrate: number }[];
     currentHashrate: number;
   }> => {
-    // The mempool endpoint doesn't support a true 7d window; request a wider
-    // period and filter down to the last 7 days when needed.
+    // 7-day view: sample the node's own hashrate estimate every 12 hours
+    // (480 blocks ≈ 1 day of 3-minute blocks). Cached 30 min.
+    if (data.period === "7d") {
+      try {
+        const { rpcCalls } = await import("./txc-rpc.server");
+        const { cached } = await import("./cache.server");
+        const series = await cached("hashrate-7d", 30 * 60_000, async () => {
+          const tip = await rpcCalls.getblockcount();
+          const step = 240; // ~12h
+          const heights = Array.from({ length: 15 }, (_, i) => tip - (14 - i) * step);
+          return Promise.all(
+            heights.map(async (h) => {
+              const [hps, hash] = await Promise.all([
+                rpcCalls.getnetworkhashps(480, h),
+                rpcCalls.getblockhash(h),
+              ]);
+              const blk = (await rpcCalls.getblock(hash, 1)) as { time: number };
+              return { timestamp: blk.time, avgHashrate: hps };
+            }),
+          );
+        });
+        if (series.length > 1) {
+          return { hashrates: series, currentHashrate: series[series.length - 1].avgHashrate };
+        }
+      } catch (e) {
+        console.error("hashrate 7d via node failed, falling back", e);
+      }
+    }
+    // Fallback: derive from difficulty adjustments.
     const upstreamPeriod = data.period === "7d" ? "1m" : data.period;
     const res = await fetch(
       `https://api.mempool.texitcoin.org/api/v1/mining/difficulty-adjustments/${upstreamPeriod}`,

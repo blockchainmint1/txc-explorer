@@ -403,7 +403,8 @@ function Stats() {
 function RetargetCard({ diff }: { diff: { progressPercent: number; difficultyChange: number; remainingBlocks: number; estimatedRetargetDate: number; nextRetargetHeight: number } }) {
   const changeColor = diff.difficultyChange >= 0 ? "text-emerald-400" : "text-destructive";
   const changeSign = diff.difficultyChange >= 0 ? "+" : "";
-  const eta = new Date(diff.estimatedRetargetDate * 1000);
+  // API returns milliseconds
+  const eta = new Date(diff.estimatedRetargetDate > 1e12 ? diff.estimatedRetargetDate : diff.estimatedRetargetDate * 1000);
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
