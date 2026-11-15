@@ -56,7 +56,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
+      className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
       title="Copy"
     >
       {copied ? <Check size={12} /> : <Copy size={12} />}
