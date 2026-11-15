@@ -12,7 +12,8 @@ async function fetchOk(path: string): Promise<Response> {
     headers: { accept: "application/json, text/plain" },
     redirect: "manual",
   });
-  if (res.status === 404 || res.status === 400) throw new NotFoundError(`${res.status} — ${path}`);
+  const redirected = res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400);
+  if (redirected || res.status === 404 || res.status === 400) throw new NotFoundError(`${res.status} — ${path}`);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} — ${path}`);
   return res;
 }
